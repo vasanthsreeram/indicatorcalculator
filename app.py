@@ -8,34 +8,34 @@ import csv
 import io
 from datetime import datetime
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='.')
 app.secret_key = 'impact-indicator-calculator-secret-key'
 
 # =============================================================================
-# INDICATOR DEFINITIONS
+# INDICATOR DEFINITIONS (matching existing JS indicator IDs)
 # =============================================================================
 
 INDICATORS = {
     'economic': [
-        {'id': 'roi', 'name': 'ROI / Profitability', 'description': 'Return on Investment measures the profitability of production activities'},
-        {'id': 'bcr_npv', 'name': 'BCR / NPV', 'description': 'Benefit-Cost Ratio and Net Present Value analysis'},
-        {'id': 'tax', 'name': 'Tax Contribution', 'description': 'Contribution to government revenue through various taxes'},
-        {'id': 'trade_balance', 'name': 'Trade Balance', 'description': 'Difference between export and import values'},
-        {'id': 'surplus', 'name': 'Consumer/Producer Surplus', 'description': 'Economic welfare measures for market participants'},
+        {'id': 'roi', 'name': 'Return on Investment (ROI)', 'description': 'Measures profitability of production activities'},
+        {'id': 'bcr', 'name': 'BCR/NPV', 'description': 'Benefit-Cost Ratio and Net Present Value analysis'},
+        {'id': 'tax', 'name': 'Tax Contribution', 'description': 'Contribution to government revenue through taxes'},
+        {'id': 'trade', 'name': 'Trade Balance', 'description': 'Difference between export and import values'},
+        {'id': 'surplus', 'name': 'Consumer Surplus', 'description': 'Economic welfare measures for market participants'},
     ],
     'social': [
-        {'id': 'ltifr', 'name': 'LTIFR', 'description': 'Lost Time Injury Frequency Rate - occupational health metric'},
-        {'id': 'gender', 'name': 'Gender Inequality Index', 'description': 'Measures gender pay gap and employment ratios'},
-        {'id': 'services', 'name': 'Access to Services', 'description': 'Worker access to water and electricity'},
+        {'id': 'ltifr', 'name': 'Lost Time Injury Frequency Rate (LTIFR)', 'description': 'Occupational health and safety metric'},
+        {'id': 'gender', 'name': 'Gender Inequality', 'description': 'Measures gender pay gap and employment ratios'},
+        {'id': 'access', 'name': 'Access to Services', 'description': 'Worker access to water and electricity'},
         {'id': 'labor', 'name': 'Labor Standards', 'description': 'Labor audit compliance and grievance metrics'},
     ],
     'environmental': [
-        {'id': 'carbon', 'name': 'Carbon Footprint (LCA)', 'description': 'GHG emissions including Scope 1, 2, and 3 with LCA methodology'},
+        {'id': 'carbon', 'name': 'Carbon Footprint (LCA)', 'description': 'GHG emissions with LCA - Scope 1, 2, 3'},
         {'id': 'material', 'name': 'Material Footprint', 'description': 'Raw material consumption assessment'},
         {'id': 'water', 'name': 'Water Footprint', 'description': 'Water consumption and quality metrics'},
-        {'id': 'waste', 'name': 'Waste Management', 'description': 'Solid and hazardous waste generation and recycling'},
+        {'id': 'waste', 'name': 'Waste', 'description': 'Solid and hazardous waste generation'},
         {'id': 'air', 'name': 'Air Quality', 'description': 'Air pollutant concentrations vs WHO limits'},
-        {'id': 'esv', 'name': 'Ecosystem Service Value', 'description': 'Monetary valuation of ecosystem services'},
+        {'id': 'esv', 'name': 'Ecosystem Service Value (ESV)', 'description': 'Monetary valuation of ecosystem services'},
         {'id': 'energy', 'name': 'Energy Efficiency', 'description': 'Energy intensity and renewable percentage'},
     ]
 }
@@ -91,78 +91,111 @@ LCA_EMISSION_FACTORS = {
 
 @app.route('/')
 def index():
-    """Landing page with indicator selection"""
+    """Landing page - serves the main single-page app"""
     return render_template('index.html', indicators=INDICATORS)
 
-@app.route('/input', methods=['POST'])
-def input_page():
-    """Input data page for selected indicators"""
-    selected = {
-        'economic': request.form.getlist('economic'),
-        'social': request.form.getlist('social'),
-        'environmental': request.form.getlist('environmental')
-    }
-    session['selected_indicators'] = selected
-
-    # Get full indicator details for selected ones
-    selected_details = {
-        'economic': [i for i in INDICATORS['economic'] if i['id'] in selected['economic']],
-        'social': [i for i in INDICATORS['social'] if i['id'] in selected['social']],
-        'environmental': [i for i in INDICATORS['environmental'] if i['id'] in selected['environmental']]
-    }
-
-    return render_template('input.html',
-                         selected=selected_details,
-                         lca_factors=LCA_EMISSION_FACTORS)
-
-@app.route('/calculate', methods=['POST'])
+@app.route('/api/calculate', methods=['POST'])
 def calculate():
-    """Calculate all indicators and show results"""
-    data = request.form.to_dict()
-    selected = session.get('selected_indicators', {})
+    """API endpoint to calculate all selected indicators"""
+    data = request.get_json()
+    selected = data.get('selected', {})
+    inputs = data.get('inputs', {})
 
     results = []
 
     # Economic calculations
     if 'roi' in selected.get('economic', []):
-        results.append(calculate_roi(data))
-    if 'bcr_npv' in selected.get('economic', []):
-        results.append(calculate_bcr_npv(data))
+        results.append(calculate_roi(inputs))
+    if 'bcr' in selected.get('economic', []):
+        results.append(calculate_bcr_npv(inputs))
     if 'tax' in selected.get('economic', []):
-        results.append(calculate_tax(data))
-    if 'trade_balance' in selected.get('economic', []):
-        results.append(calculate_trade_balance(data))
+        results.append(calculate_tax(inputs))
+    if 'trade' in selected.get('economic', []):
+        results.append(calculate_trade_balance(inputs))
     if 'surplus' in selected.get('economic', []):
-        results.append(calculate_surplus(data))
+        results.append(calculate_surplus(inputs))
 
     # Social calculations
     if 'ltifr' in selected.get('social', []):
-        results.append(calculate_ltifr(data))
+        results.append(calculate_ltifr(inputs))
     if 'gender' in selected.get('social', []):
-        results.append(calculate_gender(data))
-    if 'services' in selected.get('social', []):
-        results.append(calculate_services(data))
+        results.append(calculate_gender(inputs))
+    if 'access' in selected.get('social', []):
+        results.append(calculate_services(inputs))
     if 'labor' in selected.get('social', []):
-        results.append(calculate_labor(data))
+        results.append(calculate_labor(inputs))
 
-    # Environmental calculations
+    # Environmental calculations (with LCA for carbon)
     if 'carbon' in selected.get('environmental', []):
-        results.append(calculate_carbon_lca(data))
+        results.append(calculate_carbon_lca(inputs))
     if 'material' in selected.get('environmental', []):
-        results.append(calculate_material(data))
+        results.append(calculate_material(inputs))
     if 'water' in selected.get('environmental', []):
-        results.append(calculate_water(data))
+        results.append(calculate_water(inputs))
     if 'waste' in selected.get('environmental', []):
-        results.append(calculate_waste(data))
+        results.append(calculate_waste(inputs))
     if 'air' in selected.get('environmental', []):
-        results.append(calculate_air(data))
+        results.append(calculate_air(inputs))
     if 'esv' in selected.get('environmental', []):
-        results.append(calculate_esv(data))
+        results.append(calculate_esv(inputs))
     if 'energy' in selected.get('environmental', []):
-        results.append(calculate_energy(data))
+        results.append(calculate_energy(inputs))
 
-    session['results'] = results
-    return render_template('results.html', results=results)
+    return jsonify({'results': results, 'lca_breakdown': get_lca_breakdown(inputs) if 'carbon' in selected.get('environmental', []) else None})
+
+@app.route('/api/lca-factors')
+def get_lca_factors():
+    """Return LCA emission factors for client-side display"""
+    return jsonify(LCA_EMISSION_FACTORS)
+
+def get_lca_breakdown(data):
+    """Get detailed LCA breakdown for carbon footprint"""
+    breakdown = {
+        'scope1': {'name': 'Scope 1 (Direct Emissions)', 'items': []},
+        'scope2': {'name': 'Scope 2 (Electricity)', 'items': []},
+        'scope3': {'name': 'Scope 3 (Value Chain)', 'items': []},
+    }
+
+    # Scope 1 breakdown
+    for i in range(1, 4):
+        fuel_type = data.get(f'fuel_type_{i}', '')
+        fuel_qty = get_float(data, f'fuel_qty_{i}')
+        if fuel_type and fuel_qty > 0:
+            ef = get_float(data, f'fuel_ef_{i}') or float(fuel_type)
+            emissions = fuel_qty * ef
+            breakdown['scope1']['items'].append({
+                'name': f'Fuel {i}',
+                'quantity': fuel_qty,
+                'ef': ef,
+                'emissions': emissions
+            })
+
+    # Scope 2 breakdown
+    elec = get_float(data, 'electricity_kwh')
+    if elec > 0:
+        grid_ef = get_float(data, 'custom_grid_ef') or float(data.get('grid_region', '0.445'))
+        breakdown['scope2']['items'].append({
+            'name': 'Electricity',
+            'quantity': elec,
+            'ef': grid_ef,
+            'emissions': elec * grid_ef
+        })
+
+    # Scope 3 breakdown
+    for i in range(1, 4):
+        mat_type = data.get(f'material_type_{i}', '')
+        mat_qty = get_float(data, f'material_qty_{i}')
+        if mat_type and mat_qty > 0:
+            ef = get_float(data, f'material_ef_{i}') or float(mat_type)
+            emissions = mat_qty * ef
+            breakdown['scope3']['items'].append({
+                'name': f'Material {i}',
+                'quantity': mat_qty,
+                'ef': ef,
+                'emissions': emissions
+            })
+
+    return breakdown
 
 @app.route('/export')
 def export_csv():
@@ -379,80 +412,73 @@ def calculate_labor(data):
 def calculate_carbon_lca(data):
     """
     Calculate Carbon Footprint using LCA methodology
+    Matches existing JS field IDs: fuel_type_1/2/3, fuel_qty_1/2/3, electricity_kwh, etc.
     Includes Scope 1, 2, and 3 emissions
     """
-    # Scope 1: Direct emissions from fuel combustion
-    diesel = get_float(data, 'diesel_liters') * LCA_EMISSION_FACTORS['diesel']
-    petrol = get_float(data, 'petrol_liters') * LCA_EMISSION_FACTORS['petrol']
-    lpg = get_float(data, 'lpg_liters') * LCA_EMISSION_FACTORS['lpg']
-    natural_gas = get_float(data, 'natural_gas_m3') * LCA_EMISSION_FACTORS['natural_gas']
-    scope1 = diesel + petrol + lpg + natural_gas
+    scope1 = 0
+    scope2 = 0
+    scope3 = 0
+
+    # Scope 1: Direct emissions from fuel combustion (up to 3 fuel types)
+    for i in range(1, 4):
+        fuel_type = data.get(f'fuel_type_{i}', '')
+        fuel_qty = get_float(data, f'fuel_qty_{i}')
+        custom_ef = get_float(data, f'fuel_ef_{i}')
+
+        if fuel_type and fuel_qty > 0:
+            ef = custom_ef if custom_ef > 0 else float(fuel_type)
+            scope1 += fuel_qty * ef
 
     # Scope 2: Indirect emissions from purchased electricity
     electricity = get_float(data, 'electricity_kwh')
-    grid_type = data.get('grid_type', 'electricity_grid_avg')
-    electricity_factor = LCA_EMISSION_FACTORS.get(grid_type, LCA_EMISSION_FACTORS['electricity_grid_avg'])
-    scope2 = electricity * electricity_factor
+    grid_ef = float(data.get('grid_region', '0.445'))  # Default world average
+    custom_grid_ef = get_float(data, 'custom_grid_ef')
+    final_grid_ef = custom_grid_ef if custom_grid_ef > 0 else grid_ef
+    scope2 = electricity * final_grid_ef
 
-    # Scope 3: Other indirect emissions
-    # Materials
-    steel = get_float(data, 'steel_kg') * LCA_EMISSION_FACTORS['steel']
-    aluminum = get_float(data, 'aluminum_kg') * LCA_EMISSION_FACTORS['aluminum']
-    plastic = get_float(data, 'plastic_kg') * LCA_EMISSION_FACTORS['plastic_pe']
-    cement = get_float(data, 'cement_kg') * LCA_EMISSION_FACTORS['cement']
-    materials_emissions = steel + aluminum + plastic + cement
+    # Scope 3: Value chain emissions (materials - up to 3 types)
+    for i in range(1, 4):
+        material_type = data.get(f'material_type_{i}', '')
+        material_qty = get_float(data, f'material_qty_{i}')
+        custom_ef = get_float(data, f'material_ef_{i}')
 
-    # Transport
-    road_tkm = get_float(data, 'transport_road_tkm') * LCA_EMISSION_FACTORS['transport_road']
-    rail_tkm = get_float(data, 'transport_rail_tkm') * LCA_EMISSION_FACTORS['transport_rail']
-    sea_tkm = get_float(data, 'transport_sea_tkm') * LCA_EMISSION_FACTORS['transport_sea']
-    air_tkm = get_float(data, 'transport_air_tkm') * LCA_EMISSION_FACTORS['transport_air']
-    transport_emissions = road_tkm + rail_tkm + sea_tkm + air_tkm
+        if material_type and material_qty > 0:
+            ef = custom_ef if custom_ef > 0 else float(material_type)
+            scope3 += material_qty * ef
 
-    # Waste
-    waste_landfill = get_float(data, 'waste_landfill_kg') * LCA_EMISSION_FACTORS['waste_landfill']
-    waste_incineration = get_float(data, 'waste_incineration_kg') * LCA_EMISSION_FACTORS['waste_incineration']
-    waste_recycled = get_float(data, 'waste_recycled_kg') * LCA_EMISSION_FACTORS['waste_recycled']
-    waste_emissions = waste_landfill + waste_incineration + waste_recycled
-
-    # Water
-    water_supply = get_float(data, 'water_m3') * LCA_EMISSION_FACTORS['water_supply']
-    wastewater = get_float(data, 'wastewater_m3') * LCA_EMISSION_FACTORS['wastewater_treatment']
-    water_emissions = water_supply + wastewater
-
-    scope3 = materials_emissions + transport_emissions + waste_emissions + water_emissions
-
-    # Total
+    # Total emissions
     total = scope1 + scope2 + scope3
-    total_tonnes = total / 1000  # Convert to tonnes
+
+    # Convert to appropriate units
+    if total >= 1000:
+        display_value = f'{total/1000:.2f} tonnes CO2e'
+    else:
+        display_value = f'{total:.2f} kg CO2e'
 
     return {
         'name': 'Carbon Footprint (LCA)',
-        'category': 'Environmental',
-        'value': f'{total_tonnes:.2f} tonnes CO2e',
+        'category': 'Environment',
+        'value': display_value,
         'details': {
-            'Scope 1 (Direct)': f'{scope1:.2f} kg CO2e',
+            'Scope 1 (Direct Fuel)': f'{scope1:.2f} kg CO2e',
             'Scope 2 (Electricity)': f'{scope2:.2f} kg CO2e',
-            'Scope 3 (Indirect)': f'{scope3:.2f} kg CO2e',
-            'Materials': f'{materials_emissions:.2f} kg CO2e',
-            'Transport': f'{transport_emissions:.2f} kg CO2e',
-            'Waste': f'{waste_emissions:.2f} kg CO2e',
-            'Water': f'{water_emissions:.2f} kg CO2e'
+            'Scope 3 (Materials)': f'{scope3:.2f} kg CO2e',
+            'Total': f'{total:.2f} kg CO2e'
         }
     }
 
 def calculate_material(data):
-    """Calculate Material Footprint"""
-    biomass = get_float(data, 'biomass_tonnes')
-    fossil = get_float(data, 'fossil_tonnes')
-    metal = get_float(data, 'metal_tonnes')
-    minerals = get_float(data, 'minerals_tonnes')
+    """Calculate Material Footprint - matches existing JS field IDs"""
+    biomass = get_float(data, 'biomass')
+    fossil = get_float(data, 'fossil_fuels')
+    metal = get_float(data, 'metal_ores')
+    minerals = get_float(data, 'minerals')
 
     total = biomass + fossil + metal + minerals
 
     return {
         'name': 'Material Footprint',
-        'category': 'Environmental',
+        'category': 'Environment',
         'value': f'{total:,.2f} tonnes',
         'details': {
             'Biomass': f'{biomass:,.2f} tonnes',
@@ -463,20 +489,21 @@ def calculate_material(data):
     }
 
 def calculate_water(data):
-    """Calculate Water Footprint"""
+    """Calculate Water Footprint - matches existing JS field IDs"""
     blue = get_float(data, 'blue_water')
     green = get_float(data, 'green_water')
     grey = get_float(data, 'grey_water')
-    stress_index = get_float(data, 'stress_index', 1)
+    stress_index = float(data.get('water_stress', '0.5'))
     bod = get_float(data, 'bod_level')
 
     total = (blue + green + grey) * stress_index
-    bod_status = 'Good' if bod < 30 else ('Moderate' if bod < 60 else 'Poor')
+    bod_standard = 30
+    bod_status = 'Compliant' if bod <= bod_standard else 'Exceeds'
 
     return {
         'name': 'Water Footprint',
-        'category': 'Environmental',
-        'value': f'{total:,.2f} m3 (BOD: {bod_status})',
+        'category': 'Environment',
+        'value': f'{total:,.2f} m3, BOD: {bod:.2f} mg/L ({bod_status})',
         'details': {
             'Blue Water': f'{blue:,.2f} m3',
             'Green Water': f'{green:,.2f} m3',
@@ -487,93 +514,106 @@ def calculate_water(data):
     }
 
 def calculate_waste(data):
-    """Calculate Waste Management metrics"""
+    """Calculate Waste metrics - matches existing JS field IDs"""
     solid_gen = get_float(data, 'solid_generated')
     solid_rec = get_float(data, 'solid_recycled')
-    haz_gen = get_float(data, 'hazardous_generated')
-    haz_rec = get_float(data, 'hazardous_recycled')
+    solid_reu = get_float(data, 'solid_reused')
+    solid_net = solid_gen - solid_rec - solid_reu
+    solid_rec_rate = ((solid_rec + solid_reu) / solid_gen * 100) if solid_gen > 0 else 0
 
-    solid_net = solid_gen - solid_rec
-    haz_net = haz_gen - haz_rec
-    recycling_rate = ((solid_rec + haz_rec) / (solid_gen + haz_gen) * 100) if (solid_gen + haz_gen) else 0
+    haz_gen = get_float(data, 'hazard_generated')
+    haz_disp = get_float(data, 'hazard_disposed')
+    haz_treat = get_float(data, 'hazard_treated')
+    haz_net = haz_gen - haz_disp - haz_treat
 
     return {
-        'name': 'Waste Management',
-        'category': 'Environmental',
-        'value': f'Net: {solid_net + haz_net:,.2f} tonnes, Recycling: {recycling_rate:.1f}%',
+        'name': 'Waste Generated',
+        'category': 'Environment',
+        'value': f'Solid: {solid_net:,.2f} t ({solid_rec_rate:.1f}% recycled), Hazardous: {haz_net:,.2f} t',
         'details': {
-            'Solid Waste Generated': f'{solid_gen:,.2f} tonnes',
-            'Solid Waste Recycled': f'{solid_rec:,.2f} tonnes',
-            'Hazardous Waste Generated': f'{haz_gen:,.2f} tonnes',
-            'Hazardous Waste Recycled': f'{haz_rec:,.2f} tonnes'
+            'Solid Generated': f'{solid_gen:,.2f} tonnes',
+            'Solid Recycled': f'{solid_rec:,.2f} tonnes',
+            'Solid Reused': f'{solid_reu:,.2f} tonnes',
+            'Hazardous Generated': f'{haz_gen:,.2f} tonnes',
+            'Hazardous Disposed': f'{haz_disp:,.2f} tonnes'
         }
     }
 
 def calculate_air(data):
-    """Calculate Air Quality metrics"""
-    nox = get_float(data, 'nox')
-    so2 = get_float(data, 'so2')
-    pm25 = get_float(data, 'pm25')
+    """Calculate Air Quality metrics - matches existing JS field IDs"""
+    nox = get_float(data, 'nox_level')
+    so2 = get_float(data, 'so2_level')
+    pm25 = get_float(data, 'pm25_level')
 
     # WHO limits
-    who_limits = {'NOx': 40, 'SO2': 20, 'PM2.5': 15}
+    nox_status = 'Compliant' if nox <= 40 else 'Exceeds'
+    so2_status = 'Compliant' if so2 <= 20 else 'Exceeds'
+    pm25_status = 'Compliant' if pm25 <= 15 else 'Exceeds'
 
-    nox_status = 'Within limit' if nox <= who_limits['NOx'] else 'Exceeds limit'
-    so2_status = 'Within limit' if so2 <= who_limits['SO2'] else 'Exceeds limit'
-    pm25_status = 'Within limit' if pm25 <= who_limits['PM2.5'] else 'Exceeds limit'
+    violations = (1 if nox > 40 else 0) + (1 if so2 > 20 else 0) + (1 if pm25 > 15 else 0)
+    overall = f'{violations} violation(s)' if violations > 0 else 'All Compliant'
 
     return {
         'name': 'Air Quality',
-        'category': 'Environmental',
-        'value': f'NOx: {nox_status}, SO2: {so2_status}, PM2.5: {pm25_status}',
+        'category': 'Environment',
+        'value': f'NOx: {nox:.2f} ({nox_status}), SO2: {so2:.2f} ({so2_status}), PM2.5: {pm25:.2f} ({pm25_status}) - {overall}',
         'details': {
-            'NOx': f'{nox:.2f} ug/m3 (limit: {who_limits["NOx"]})',
-            'SO2': f'{so2:.2f} ug/m3 (limit: {who_limits["SO2"]})',
-            'PM2.5': f'{pm25:.2f} ug/m3 (limit: {who_limits["PM2.5"]})'
+            'NOx': f'{nox:.2f} ug/m3 (limit: 40)',
+            'SO2': f'{so2:.2f} ug/m3 (limit: 20)',
+            'PM2.5': f'{pm25:.2f} ug/m3 (limit: 15)'
         }
     }
 
 def calculate_esv(data):
-    """Calculate Ecosystem Service Value"""
-    forest_area = get_float(data, 'forest_area')
-    forest_value = get_float(data, 'forest_value', 5000)  # $/hectare
-    wetland_area = get_float(data, 'wetland_area')
-    wetland_value = get_float(data, 'wetland_value', 15000)
-    grassland_area = get_float(data, 'grassland_area')
-    grassland_value = get_float(data, 'grassland_value', 2000)
+    """Calculate Ecosystem Service Value - matches existing JS field IDs"""
+    forest_esv = get_float(data, 'forest_area') * 1350
+    wetland_esv = get_float(data, 'wetland_area') * 5500
+    grassland_esv = get_float(data, 'grassland_area') * 2500
+    cropland_esv = get_float(data, 'cropland_area') * 500
 
-    total_esv = (forest_area * forest_value) + (wetland_area * wetland_value) + (grassland_area * grassland_value)
+    total_base = forest_esv + wetland_esv + grassland_esv + cropland_esv
+
+    land_converted = get_float(data, 'land_converted')
+    land_restored = get_float(data, 'land_restored')
+    esv_lost = get_float(data, 'esv_lost')
+    esv_gained = get_float(data, 'esv_gained')
+
+    net_change = (land_restored * esv_gained) - (land_converted * esv_lost)
+    final_esv = total_base + net_change
 
     return {
         'name': 'Ecosystem Service Value',
-        'category': 'Environmental',
-        'value': f'${total_esv:,.2f}',
+        'category': 'Environment',
+        'value': f'${final_esv:,.2f}/yr (Net change: ${net_change:,.2f}/yr)',
         'details': {
-            'Forest': f'{forest_area:.2f} ha x ${forest_value}/ha',
-            'Wetland': f'{wetland_area:.2f} ha x ${wetland_value}/ha',
-            'Grassland': f'{grassland_area:.2f} ha x ${grassland_value}/ha'
+            'Forest ESV': f'${forest_esv:,.2f}/yr',
+            'Wetland ESV': f'${wetland_esv:,.2f}/yr',
+            'Grassland ESV': f'${grassland_esv:,.2f}/yr',
+            'Cropland ESV': f'${cropland_esv:,.2f}/yr',
+            'Net Change': f'${net_change:,.2f}/yr'
         }
     }
 
 def calculate_energy(data):
-    """Calculate Energy Efficiency metrics"""
+    """Calculate Energy Efficiency - matches existing JS field IDs"""
     energy_input = get_float(data, 'energy_input')
     energy_output = get_float(data, 'energy_output')
-    production_units = get_float(data, 'production_units', 1)
-    renewable_pct = get_float(data, 'renewable_pct')
+    production_output = get_float(data, 'production_output')
+    renewable_energy = get_float(data, 'renewable_energy')
 
-    efficiency = (energy_output / energy_input * 100) if energy_input else 0
-    intensity = energy_input / production_units if production_units else 0
+    efficiency = (energy_output / energy_input * 100) if energy_input > 0 else 0
+    intensity = (energy_input / production_output) if production_output > 0 else 0
+    renewable_pct = (renewable_energy / energy_input * 100) if energy_input > 0 else 0
 
     return {
         'name': 'Energy Efficiency',
-        'category': 'Environmental',
-        'value': f'Efficiency: {efficiency:.1f}%, Intensity: {intensity:.2f} kWh/unit',
+        'category': 'Environment',
+        'value': f'Efficiency: {efficiency:.1f}%, Intensity: {intensity:.2f} kWh/unit, Renewable: {renewable_pct:.1f}%',
         'details': {
             'Energy Input': f'{energy_input:,.2f} kWh',
             'Energy Output': f'{energy_output:,.2f} kWh',
-            'Production Units': f'{production_units:,.0f}',
-            'Renewable %': f'{renewable_pct:.1f}%'
+            'Production Output': f'{production_output:,.0f} units',
+            'Renewable Energy': f'{renewable_energy:,.2f} kWh'
         }
     }
 

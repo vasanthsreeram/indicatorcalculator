@@ -1,108 +1,447 @@
-{% extends "base.html" %}
-{% set step = 1 %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impact Indicator Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-green-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <h1 class="text-3xl font-bold">Impact Indicator Calculator</h1>
+            <p class="text-green-100 mt-2">Producer Stakeholder Assessment Tool</p>
+        </div>
+    </header>
 
-{% block content %}
-<div class="max-w-5xl mx-auto">
-    <div class="text-center mb-8">
-        <h2 class="text-2xl font-bold text-gray-800">Select Impact Indicators</h2>
-        <p class="text-gray-600 mt-2">Choose the indicators you want to assess from the categories below</p>
+    <!-- Progress Steps Bar -->
+    <div class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between max-w-3xl mx-auto">
+                <!-- Step 1 -->
+                <div class="flex items-center flex-1">
+                    <div id="step-selection" class="flex items-center">
+                        <div class="flex items-center justify-center w-8 h-8 rounded-full bg-green-600 text-white font-bold">
+                            1
+                        </div>
+                        <span class="ml-2 font-medium text-gray-700">Select Indicators</span>
+                    </div>
+                </div>
+                <div class="flex-1 h-1 bg-gray-300 mx-4"></div>
+
+                <!-- Step 2 -->
+                <div class="flex items-center flex-1">
+                    <div id="step-input" class="flex items-center">
+                        <div class="flex items-center justify-center w-8 h-8 rounded-full bg-gray-300 text-gray-600 font-bold">
+                            2
+                        </div>
+                        <span class="ml-2 font-medium text-gray-500">Input Data</span>
+                    </div>
+                </div>
+                <div class="flex-1 h-1 bg-gray-300 mx-4"></div>
+
+                <!-- Step 3 -->
+                <div class="flex items-center flex-1">
+                    <div id="step-results" class="flex items-center">
+                        <div class="flex items-center justify-center w-8 h-8 rounded-full bg-gray-300 text-gray-600 font-bold">
+                            3
+                        </div>
+                        <span class="ml-2 font-medium text-gray-500">View Results</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <form action="/input" method="POST" id="selection-form">
-        <!-- Economic Indicators -->
-        <div class="mb-8">
-            <div class="category-header text-white px-6 py-3 rounded-t-lg">
-                <h3 class="text-lg font-semibold flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    Economic Indicators
-                </h3>
-            </div>
-            <div class="bg-white rounded-b-lg shadow p-6">
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {% for indicator in indicators.economic %}
-                    <div class="indicator-card">
-                        <input type="checkbox" name="economic" value="{{ indicator.id }}" id="eco_{{ indicator.id }}" class="hidden peer">
-                        <label for="eco_{{ indicator.id }}" class="block p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-green-300">
-                            <div class="font-medium text-gray-800">{{ indicator.name }}</div>
-                            <div class="text-sm text-gray-500 mt-1">{{ indicator.description }}</div>
-                        </label>
+    <!-- Navigation Tabs -->
+    <div class="bg-white shadow-sm">
+        <div class="container mx-auto px-4">
+            <nav class="flex space-x-1">
+                <button id="tab-selection" onclick="showPage('selection')" class="px-6 py-3 font-medium text-green-600 border-b-2 border-green-600 transition">
+                    Indicator Selection
+                </button>
+                <button id="tab-input" onclick="showPage('input')" class="px-6 py-3 font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition">
+                    Data Input
+                </button>
+                <button id="tab-results" onclick="showPage('results')" class="px-6 py-3 font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition">
+                    Results
+                </button>
+                <button id="tab-about" onclick="showPage('about')" class="px-6 py-3 font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition ml-auto">
+                    About
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+
+        <!-- PAGE 1: Indicator Selection -->
+        <div id="page-selection" class="page-content">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Select Impact Indicators</h2>
+                <p class="text-gray-600 mb-8">Choose the indicators you want to assess. You can select multiple indicators from each category.</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+                    <!-- Economic Category -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-blue-500">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center">
+                                <svg class="w-8 h-8 text-blue-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <h3 class="text-xl font-bold text-gray-800">Economic</h3>
+                            </div>
+                            <span id="count-economic" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">0</span>
+                        </div>
+
+                        <div class="flex gap-2 mb-4">
+                            <button onclick="selectAllInCategory('economic')" class="flex-1 px-3 py-1 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 text-sm font-medium transition">
+                                Select All
+                            </button>
+                            <button onclick="clearCategory('economic')" class="flex-1 px-3 py-1 bg-gray-50 text-gray-600 rounded hover:bg-gray-100 text-sm font-medium transition">
+                                Clear
+                            </button>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div id="indicator-economic-roi" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('economic', 'roi')">
+                                <input type="checkbox" id="checkbox-economic-roi" class="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Return on Investment (ROI)</label>
+                            </div>
+
+                            <div id="indicator-economic-bcr" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('economic', 'bcr')">
+                                <input type="checkbox" id="checkbox-economic-bcr" class="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">BCR/NPV</label>
+                            </div>
+
+                            <div id="indicator-economic-tax" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('economic', 'tax')">
+                                <input type="checkbox" id="checkbox-economic-tax" class="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Tax Contribution</label>
+                            </div>
+
+                            <div id="indicator-economic-trade" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('economic', 'trade')">
+                                <input type="checkbox" id="checkbox-economic-trade" class="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Trade Balance</label>
+                            </div>
+
+                            <div id="indicator-economic-surplus" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('economic', 'surplus')">
+                                <input type="checkbox" id="checkbox-economic-surplus" class="mt-1 w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Consumer Surplus</label>
+                            </div>
+                        </div>
                     </div>
-                    {% endfor %}
+
+                    <!-- Social Category -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-purple-500">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center">
+                                <svg class="w-8 h-8 text-purple-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                                <h3 class="text-xl font-bold text-gray-800">Social</h3>
+                            </div>
+                            <span id="count-social" class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-semibold">0</span>
+                        </div>
+
+                        <div class="flex gap-2 mb-4">
+                            <button onclick="selectAllInCategory('social')" class="flex-1 px-3 py-1 bg-purple-50 text-purple-600 rounded hover:bg-purple-100 text-sm font-medium transition">
+                                Select All
+                            </button>
+                            <button onclick="clearCategory('social')" class="flex-1 px-3 py-1 bg-gray-50 text-gray-600 rounded hover:bg-gray-100 text-sm font-medium transition">
+                                Clear
+                            </button>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div id="indicator-social-ltifr" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('social', 'ltifr')">
+                                <input type="checkbox" id="checkbox-social-ltifr" class="mt-1 w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Lost Time Injury Frequency Rate (LTIFR)</label>
+                            </div>
+
+                            <div id="indicator-social-gender" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('social', 'gender')">
+                                <input type="checkbox" id="checkbox-social-gender" class="mt-1 w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Gender Inequality</label>
+                            </div>
+
+                            <div id="indicator-social-access" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('social', 'access')">
+                                <input type="checkbox" id="checkbox-social-access" class="mt-1 w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Access to Services</label>
+                            </div>
+
+                            <div id="indicator-social-labor" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('social', 'labor')">
+                                <input type="checkbox" id="checkbox-social-labor" class="mt-1 w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Labor Standards</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Environmental Category -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-green-500">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center">
+                                <svg class="w-8 h-8 text-green-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <h3 class="text-xl font-bold text-gray-800">Environmental</h3>
+                            </div>
+                            <span id="count-environmental" class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">0</span>
+                        </div>
+
+                        <div class="flex gap-2 mb-4">
+                            <button onclick="selectAllInCategory('environmental')" class="flex-1 px-3 py-1 bg-green-50 text-green-600 rounded hover:bg-green-100 text-sm font-medium transition">
+                                Select All
+                            </button>
+                            <button onclick="clearCategory('environmental')" class="flex-1 px-3 py-1 bg-gray-50 text-gray-600 rounded hover:bg-gray-100 text-sm font-medium transition">
+                                Clear
+                            </button>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div id="indicator-environmental-carbon" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'carbon')">
+                                <input type="checkbox" id="checkbox-environmental-carbon" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Carbon Footprint</label>
+                            </div>
+
+                            <div id="indicator-environmental-material" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'material')">
+                                <input type="checkbox" id="checkbox-environmental-material" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Material Footprint</label>
+                            </div>
+
+                            <div id="indicator-environmental-water" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'water')">
+                                <input type="checkbox" id="checkbox-environmental-water" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Water Footprint</label>
+                            </div>
+
+                            <div id="indicator-environmental-waste" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'waste')">
+                                <input type="checkbox" id="checkbox-environmental-waste" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Waste</label>
+                            </div>
+
+                            <div id="indicator-environmental-air" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'air')">
+                                <input type="checkbox" id="checkbox-environmental-air" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Air Quality</label>
+                            </div>
+
+                            <div id="indicator-environmental-esv" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'esv')">
+                                <input type="checkbox" id="checkbox-environmental-esv" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Ecosystem Service Value (ESV)</label>
+                            </div>
+
+                            <div id="indicator-environmental-energy" class="indicator-item flex items-start cursor-pointer p-2 rounded hover:bg-gray-50 transition" onclick="toggleIndicator('environmental', 'energy')">
+                                <input type="checkbox" id="checkbox-environmental-energy" class="mt-1 w-4 h-4 text-green-600 rounded focus:ring-green-500">
+                                <label class="ml-3 text-gray-700 cursor-pointer flex-1">Energy Efficiency</label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Input Data Button -->
+                <div class="text-center">
+                    <button id="btn-input-data" onclick="goToInputPage()" class="px-8 py-3 bg-gray-300 text-gray-500 rounded-lg font-semibold text-lg cursor-not-allowed opacity-50" disabled>
+                        Input Data
+                    </button>
+                    <p class="text-gray-500 text-sm mt-2">Select at least one indicator to continue</p>
                 </div>
             </div>
         </div>
 
-        <!-- Social Indicators -->
-        <div class="mb-8">
-            <div class="category-header text-white px-6 py-3 rounded-t-lg">
-                <h3 class="text-lg font-semibold flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
-                    Social Indicators
-                </h3>
-            </div>
-            <div class="bg-white rounded-b-lg shadow p-6">
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {% for indicator in indicators.social %}
-                    <div class="indicator-card">
-                        <input type="checkbox" name="social" value="{{ indicator.id }}" id="soc_{{ indicator.id }}" class="hidden peer">
-                        <label for="soc_{{ indicator.id }}" class="block p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-green-300">
-                            <div class="font-medium text-gray-800">{{ indicator.name }}</div>
-                            <div class="text-sm text-gray-500 mt-1">{{ indicator.description }}</div>
-                        </label>
-                    </div>
-                    {% endfor %}
+        <!-- PAGE 2: Data Input -->
+        <div id="page-input" class="page-content hidden">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Input Data for Selected Indicators</h2>
+                <p class="text-gray-600 mb-8">Enter the required data for each selected indicator.</p>
+
+                <!-- Dynamic Forms Container -->
+                <div id="input-forms-container" class="space-y-6 mb-8">
+                    <!-- Forms will be dynamically generated here -->
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex justify-between">
+                    <button onclick="showPage('selection')" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition">
+                        Back to Selection
+                    </button>
+                    <button id="btn-view-results" onclick="goToResultsPage()" class="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition">
+                        View Results
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Environmental Indicators -->
-        <div class="mb-8">
-            <div class="category-header text-white px-6 py-3 rounded-t-lg">
-                <h3 class="text-lg font-semibold flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    Environmental Indicators
-                </h3>
-            </div>
-            <div class="bg-white rounded-b-lg shadow p-6">
-                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {% for indicator in indicators.environmental %}
-                    <div class="indicator-card">
-                        <input type="checkbox" name="environmental" value="{{ indicator.id }}" id="env_{{ indicator.id }}" class="hidden peer">
-                        <label for="env_{{ indicator.id }}" class="block p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-green-300">
-                            <div class="font-medium text-gray-800">{{ indicator.name }}</div>
-                            <div class="text-sm text-gray-500 mt-1">{{ indicator.description }}</div>
-                        </label>
-                    </div>
-                    {% endfor %}
+        <!-- PAGE 3: Results -->
+        <div id="page-results" class="page-content hidden">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Assessment Results</h2>
+                <p class="text-gray-600 mb-8">Review the calculated impact indicators and their status.</p>
+
+                <!-- Results Table -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+                    <table class="w-full">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Indicator</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Results will be dynamically generated here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-4 justify-center">
+                    <button onclick="exportResults()" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition">
+                        Export CSV
+                    </button>
+                    <button onclick="printResults()" class="px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700 transition">
+                        Print Results
+                    </button>
+                    <button onclick="startOver()" class="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition">
+                        Start Over
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Submit Button -->
-        <div class="text-center">
-            <button type="submit" class="btn-primary text-white px-8 py-3 rounded-lg font-medium text-lg hover:shadow-lg transition-all">
-                Continue to Input Data
-                <svg class="w-5 h-5 inline-block ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                </svg>
-            </button>
-        </div>
-    </form>
-</div>
+        <!-- PAGE 4: About & Sources -->
+        <div id="page-about" class="page-content hidden">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">About the Impact Indicator Calculator</h2>
 
-<script>
-    document.getElementById('selection-form').addEventListener('submit', function(e) {
-        const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked');
-        if (checkboxes.length === 0) {
-            e.preventDefault();
-            alert('Please select at least one indicator to continue.');
-        }
-    });
-</script>
-{% endblock %}
+                <!-- About Section -->
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Overview</h3>
+                    <p class="text-gray-700 mb-4">
+                        The Impact Indicator Calculator is a comprehensive tool designed to assess the economic, social, and environmental impacts of production activities. It helps producers and stakeholders evaluate their operations across multiple dimensions of sustainability and impact.
+                    </p>
+                    <p class="text-gray-700 mb-4">
+                        This tool enables users to select relevant indicators, input their operational data, and receive calculated assessments with clear status indicators to guide decision-making and improvement strategies.
+                    </p>
+                </div>
+
+                <!-- Carbon Footprint Sources -->
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Carbon Footprint Data Sources</h3>
+
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Scope 1: Direct Emissions</h4>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li><a href="https://www.eia.gov/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">U.S. Energy Information Administration (EIA)</a> - Fuel consumption data and emission factors</li>
+                                <li><a href="https://www.epa.gov/ghgemissions" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">EPA Greenhouse Gas Emissions</a> - Direct emission calculation methodologies</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Scope 2: Indirect Energy Emissions</h4>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li><a href="https://www.iea.org/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">International Energy Agency (IEA)</a> - Electricity grid emission factors by region</li>
+                                <li><a href="https://www.epa.gov/energy/greenhouse-gases-equivalencies-calculator-calculations-and-references" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">EPA Equivalencies Calculator</a> - Purchased electricity emission factors</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Scope 3: Other Indirect Emissions</h4>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li><a href="https://ghgprotocol.org/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">GHG Protocol</a> - Supply chain and value chain emission calculation standards</li>
+                                <li><a href="https://www.epa.gov/climateleadership/scope-3-inventory-guidance" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">EPA Scope 3 Inventory Guidance</a> - Comprehensive Scope 3 calculation methodologies</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other Indicator Sources -->
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Other Indicator Sources</h3>
+
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Economic Indicators</h4>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li>International Financial Reporting Standards (IFRS) for ROI and BCR/NPV calculations</li>
+                                <li>National tax authorities for tax contribution assessments</li>
+                                <li>World Trade Organization (WTO) data for trade balance metrics</li>
+                                <li>Economic welfare theory for consumer surplus calculations</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Social Indicators</h4>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li>Occupational Safety and Health Administration (OSHA) standards for LTIFR</li>
+                                <li>United Nations Gender Inequality Index methodology</li>
+                                <li>World Bank data on access to services metrics</li>
+                                <li>International Labour Organization (ILO) conventions for labor standards</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h4 class="font-semibold text-gray-800 mb-2">Environmental Indicators</h4>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li>Material Flow Analysis methodology for material footprint</li>
+                                <li>Water Footprint Network standards for water footprint assessment</li>
+                                <li>EPA waste management guidelines</li>
+                                <li>Air Quality Index (AQI) standards</li>
+                                <li>Ecosystem Services Valuation research and databases</li>
+                                <li>Energy Star and ISO 50001 for energy efficiency metrics</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Methodology Notes -->
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Methodology Notes</h3>
+                    <p class="text-gray-700 mb-3">
+                        All calculations in this tool follow internationally recognized standards and methodologies. The assessment thresholds and status classifications are based on:
+                    </p>
+                    <ul class="list-disc list-inside text-gray-700 space-y-2 ml-4">
+                        <li>Industry best practices and benchmarks</li>
+                        <li>Regulatory requirements and compliance standards</li>
+                        <li>Scientific research and academic literature</li>
+                        <li>International sustainability frameworks (GRI, SASB, UN SDGs)</li>
+                    </ul>
+                    <p class="text-gray-700 mt-4">
+                        Users should consult with qualified professionals for specific guidance on implementing improvements based on the assessment results.
+                    </p>
+                </div>
+
+                <!-- Version Info -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Version Information</h3>
+                    <p class="text-gray-700">
+                        <strong>Version:</strong> 1.0.0<br>
+                        <strong>Last Updated:</strong> December 2025<br>
+                        <strong>License:</strong> For educational and assessment purposes
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-4 py-6">
+            <div class="text-center">
+                <p>&copy; 2025 Impact Indicator Calculator. All rights reserved.</p>
+                <p class="text-gray-400 text-sm mt-2">Producer Stakeholder Assessment Tool</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Files -->
+    <script src="js/indicators/economic.js"></script>
+    <script src="js/indicators/social.js"></script>
+    <script src="js/indicators/environmental.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
