@@ -1,0 +1,178 @@
+/* Impact Indicator Calculator - Shared Styles */
+
+/* Custom properties */
+:root {
+    --primary-50: #f0fdf4;
+    --primary-100: #dcfce7;
+    --primary-200: #bbf7d0;
+    --primary-300: #86efac;
+    --primary-400: #4ade80;
+    --primary-500: #22c55e;
+    --primary-600: #16a34a;
+    --primary-700: #15803d;
+    --primary-800: #166534;
+    --primary-900: #14532d;
+}
+
+/* Indicator section hover effect */
+.indicator-section {
+    transition: all 0.3s ease;
+}
+
+.indicator-section:hover {
+    transform: translateY(-2px);
+}
+
+/* Remove number input spinners */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+/* Checkbox styling for indicator selection */
+.indicator-checkbox {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: #22c55e;
+    cursor: pointer;
+}
+
+.indicator-checkbox:checked + label {
+    color: #166534;
+    font-weight: 600;
+}
+
+/* Category card styling */
+.category-card {
+    transition: all 0.3s ease;
+}
+
+.category-card:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+/* Page transition */
+.page {
+    display: none;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.page.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Progress steps styling */
+.step {
+    position: relative;
+}
+
+.step::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 100%;
+    height: 2px;
+    background: #e5e7eb;
+    transform: translateY(-50%);
+}
+
+.step:last-child::after {
+    display: none;
+}
+
+.step.completed::after {
+    background: #22c55e;
+}
+
+.step-circle {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.step-circle.active {
+    background: #22c55e;
+    color: white;
+}
+
+.step-circle.completed {
+    background: #22c55e;
+    color: white;
+}
+
+.step-circle.pending {
+    background: #e5e7eb;
+    color: #6b7280;
+}
+
+/* Selection count badge */
+.selection-badge {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: #22c55e;
+    color: white;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+/* Indicator item in selection page */
+.indicator-item {
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 2px solid transparent;
+}
+
+.indicator-item:hover {
+    background: #f0fdf4;
+}
+
+.indicator-item.selected {
+    background: #dcfce7;
+    border-color: #22c55e;
+}
+
+/* Print styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    .page {
+        display: block !important;
+    }
+
+    body {
+        background: white;
+    }
+}

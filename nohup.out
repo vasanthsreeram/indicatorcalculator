@@ -1,0 +1,24 @@
+127.0.0.1 - - [11/Dec/2025 14:55:31] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 14:55:32] code 404, message File not found
+127.0.0.1 - - [11/Dec/2025 14:55:32] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [11/Dec/2025 14:55:38] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 14:55:40] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 14:55:47] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 14:55:48] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:04:12] "GET / HTTP/1.1" 304 -
+127.0.0.1 - - [11/Dec/2025 15:04:13] code 404, message File not found
+127.0.0.1 - - [11/Dec/2025 15:04:13] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [11/Dec/2025 15:08:53] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:08:54] code 404, message File not found
+127.0.0.1 - - [11/Dec/2025 15:08:54] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [11/Dec/2025 15:09:01] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:09:08] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET /js/indicators/environmental.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET /js/indicators/economic.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET /css/styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET /js/indicators/social.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET /js/app.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2025 15:26:44] code 404, message File not found
+127.0.0.1 - - [11/Dec/2025 15:26:44] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [11/Dec/2025 15:28:08] "GET / HTTP/1.1" 200 -
